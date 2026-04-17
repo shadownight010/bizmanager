@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="業務管家">
+  <meta name="theme-color" content="#0f0f11">
+<title>業務管家</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700;900&family=Space+Mono:wght@400;700&display=swap');
+  :root{--bg:#0f0f11;--surface:#18181c;--surface2:#22222a;--border:#2e2e3a;--accent:#7c6dfa;--accent2:#fa6d8a;--accent3:#6dfac0;--text:#e8e8f0;--muted:#7a7a90;--green:#4ade80;--red:#f87171;--yellow:#fbbf24;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Noto Sans TC',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column;}
+  nav{background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 12px;position:sticky;top:0;z-index:100;height:52px;overflow-x:auto;scrollbar-width:none;gap:2px;}
+  nav::-webkit-scrollbar{display:none;}
+  .nav-logo{font-family:'Space Mono',monospace;font-weight:700;font-size:13px;color:var(--accent);margin-right:12px;white-space:nowrap;flex-shrink:0;}
+  .nav-btn{display:flex;align-items:center;gap:5px;padding:6px 12px;border-radius:8px;border:none;background:transparent;color:var(--muted);font-family:'Noto Sans TC',sans-serif;font-size:13px;cursor:pointer;white-space:nowrap;transition:all .15s;}
+  .nav-btn:hover{color:var(--text);background:var(--surface2);}.nav-btn.active{color:var(--accent);background:rgba(124,109,250,.12);}
+  .nav-spacer{flex:1;}
+  .mode-badge{display:flex;align-items:center;gap:6px;padding:4px 12px;border-radius:20px;font-size:11px;font-weight:700;white-space:nowrap;flex-shrink:0;cursor:pointer;border:none;font-family:'Noto Sans TC',sans-serif;transition:all .15s;}
+  .mode-badge.staff{background:rgba(251,191,36,.1);color:var(--yellow);border:1px solid rgba(251,191,36,.25);}
+  .mode-badge.boss{background:rgba(124,109,250,.12);color:var(--accent);border:1px solid rgba(124,109,250,.3);}
+  main{flex:1;padding:20px 16px;max-width:960px;margin:0 auto;width:100%;}
+  .section{display:none;}.section.active{display:block;}
+  .staff-banner{background:rgba(251,191,36,.07);border:1px solid rgba(251,191,36,.2);border-radius:10px;padding:10px 14px;margin-bottom:16px;font-size:12px;color:var(--yellow);}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:14px;}
+  .card-title{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:12px;}
+  .stat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px;}
+  @media(min-width:600px){.stat-grid{grid-template-columns:repeat(4,1fr);}}
+  .stat-box{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:14px 12px;}
+  .stat-label{font-size:11px;color:var(--muted);margin-bottom:6px;}
+  .stat-value{font-size:22px;font-weight:900;font-family:'Space Mono',monospace;}
+  .stat-value.green{color:var(--green);}.stat-value.red{color:var(--red);}.stat-value.accent{color:var(--accent);}.stat-value.yellow{color:var(--yellow);}
+  .stat-sub{font-size:11px;color:var(--muted);margin-top:3px;}
+  .form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;}
+  @media(max-width:480px){.form-row{grid-template-columns:1fr;}}
+  .form-row.full{grid-template-columns:1fr;}.form-row.three{grid-template-columns:1fr 1fr 1fr;}
+  @media(max-width:480px){.form-row.three{grid-template-columns:1fr 1fr;}}
+  label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px;}
+  input,select,textarea{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:9px 12px;color:var(--text);font-family:'Noto Sans TC',sans-serif;font-size:14px;outline:none;transition:border .15s;}
+  input:focus,select:focus,textarea:focus{border-color:var(--accent);}select option{background:var(--surface);}
+  .btn{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border-radius:8px;border:none;font-family:'Noto Sans TC',sans-serif;font-size:14px;font-weight:700;cursor:pointer;transition:all .15s;}
+  .btn-primary{background:var(--accent);color:#fff;}.btn-primary:hover{background:#6a5ce8;}
+  .btn-success{background:rgba(74,222,128,.15);color:var(--green);border:1px solid rgba(74,222,128,.3);}.btn-success:hover{background:rgba(74,222,128,.25);}
+  .btn-print{background:rgba(251,191,36,.12);color:var(--yellow);border:1px solid rgba(251,191,36,.3);}.btn-print:hover{background:rgba(251,191,36,.2);}
+  .btn-danger{background:rgba(248,113,113,.12);color:var(--red);border:1px solid rgba(248,113,113,.3);}.btn-danger:hover{background:rgba(248,113,113,.2);}
+  .btn-sm{padding:5px 12px;font-size:12px;}.btn-xs{padding:3px 8px;font-size:11px;border-radius:6px;}
+  .table-wrap{overflow-x:auto;}
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  th{text-align:left;padding:8px 10px;background:var(--surface2);color:var(--muted);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;white-space:nowrap;}
+  th:first-child{border-radius:6px 0 0 6px;}th:last-child{border-radius:0 6px 6px 0;}
+  td{padding:8px 10px;border-bottom:1px solid rgba(46,46,58,.5);vertical-align:middle;}tr:last-child td{border-bottom:none;}tr:hover td{background:rgba(255,255,255,.02);}
+  .editable-cell{cursor:pointer;border-radius:4px;padding:2px 5px;transition:background .12s;min-width:30px;display:inline-block;}
+  .editable-cell:hover{background:rgba(124,109,250,.15);outline:1px dashed rgba(124,109,250,.5);}
+  .inline-input{background:var(--surface2)!important;border:1px solid var(--accent)!important;border-radius:4px;color:var(--text)!important;font-family:'Noto Sans TC',sans-serif;font-size:13px;padding:2px 6px;width:100%;min-width:60px;outline:none;}
+  .edit-hint{font-size:11px;color:var(--muted);margin-bottom:10px;padding:6px 10px;background:rgba(124,109,250,.06);border-radius:6px;border-left:2px solid rgba(124,109,250,.4);}
+  .badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:700;}
+  .badge-course{background:rgba(124,109,250,.15);color:var(--accent);}.badge-product{background:rgba(250,109,138,.15);color:var(--accent2);}
+  .badge-low{background:rgba(251,191,36,.12);color:var(--yellow);}.badge-ok{background:rgba(74,222,128,.12);color:var(--green);}
+  .quick-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;}
+  .quick-btn{display:flex;align-items:center;gap:6px;padding:10px 16px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-family:'Noto Sans TC',sans-serif;font-size:13px;cursor:pointer;transition:all .15s;}
+  .quick-btn:hover{border-color:var(--accent);color:var(--accent);}
+  .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;align-items:center;justify-content:center;padding:16px;}
+  .modal-overlay.open{display:flex;}
+  .modal{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px;width:100%;max-width:480px;max-height:90vh;overflow-y:auto;}
+  .modal-title{font-size:16px;font-weight:700;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;}
+  .modal-close{background:none;border:none;color:var(--muted);cursor:pointer;font-size:20px;line-height:1;}
+  .filter-row{display:flex;gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap;}.filter-row select{max-width:160px;}
+  .profit-bar-wrap{margin-top:8px;}
+  .profit-bar-label{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:4px;}
+  .profit-bar-bg{background:var(--surface2);border-radius:4px;height:8px;overflow:hidden;}
+  .profit-bar-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--accent),var(--accent3));transition:width .5s;}
+  .chip-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;}
+  .chip{padding:5px 14px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:12px;cursor:pointer;font-family:'Noto Sans TC',sans-serif;transition:all .15s;}
+  .chip.selected{border-color:var(--accent);color:var(--accent);background:rgba(124,109,250,.1);}
+  .empty{text-align:center;padding:30px;color:var(--muted);font-size:13px;}
+  .pw-modal{max-width:340px;text-align:center;}.pw-modal .modal-title{justify-content:center;}
+  .pw-modal input{text-align:center;font-size:18px;letter-spacing:4px;}
+  .print-modal{max-width:800px;width:100%;max-height:93vh;overflow-y:auto;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:24px;}
+  .print-modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px;flex-wrap:wrap;}
+  .print-modal-title{font-size:18px;font-weight:900;}
+  #print-area{background:#fff;color:#111;border-radius:10px;padding:28px 32px;font-family:'Noto Sans TC',sans-serif;font-size:13px;line-height:1.7;}
+  #print-area h1{font-size:22px;font-weight:900;margin-bottom:4px;}
+  #print-area .print-meta{font-size:12px;color:#666;margin-bottom:22px;border-bottom:2px solid #111;padding-bottom:10px;}
+  #print-area .print-section{margin-bottom:22px;}
+  #print-area .print-section-title{font-size:11px;font-weight:700;color:#555;text-transform:uppercase;letter-spacing:1px;border-bottom:1px solid #ddd;padding-bottom:5px;margin-bottom:12px;}
+  #print-area .kpi-row{display:flex;}
+  #print-area .kpi-box{flex:1;padding:12px 14px;border:1px solid #e0e0e0;border-right:none;text-align:center;}
+  #print-area .kpi-box:first-child{border-radius:6px 0 0 6px;}#print-area .kpi-box:last-child{border-right:1px solid #e0e0e0;border-radius:0 6px 6px 0;}
+  #print-area .kpi-label{font-size:11px;color:#666;margin-bottom:4px;}
+  #print-area .kpi-val{font-size:17px;font-weight:900;font-family:'Space Mono',monospace;}
+  #print-area .kpi-val.pos{color:#16a34a;}#print-area .kpi-val.neg{color:#dc2626;}#print-area .kpi-val.blue{color:#4f46e5;}
+  #print-area table{width:100%;border-collapse:collapse;font-size:12px;}
+  #print-area th{background:#f3f4f6;text-align:left;padding:7px 10px;font-size:11px;font-weight:700;color:#444;}
+  #print-area td{padding:7px 10px;border-bottom:1px solid #eee;}#print-area tr:last-child td{border-bottom:none;}
+  #print-area .print-note{font-size:11px;color:#888;margin-top:22px;border-top:1px solid #eee;padding-top:10px;}
+  #print-area .bar-wrap{background:#f0f0f0;border-radius:4px;height:10px;overflow:hidden;margin-top:6px;}
+  #print-area .bar-fill{height:100%;background:linear-gradient(90deg,#4f46e5,#06b6d4);border-radius:4px;}
+  #print-editor-note{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:8px 12px;font-family:'Noto Sans TC',sans-serif;font-size:13px;resize:vertical;margin-top:6px;outline:none;margin-bottom:14px;}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">業務管家</div>
+  <button class="nav-btn active" onclick="showSection('dashboard',this)">📊 總覽</button>
+  <button class="nav-btn" onclick="showSection('sales',this)">💰 銷售</button>
+  <button class="nav-btn" onclick="showSection('students',this)">👥 學員</button>
+  <button class="nav-btn" onclick="showSection('inventory',this)">📦 庫存</button>
+  <button class="nav-btn" onclick="showSection('gifts',this)">🎁 贈品</button>
+  <button class="nav-btn" id="report-nav-btn" onclick="showSection('report',this)" style="display:none">📈 報表</button>
+  <div class="nav-spacer"></div>
+  <button class="mode-badge staff" id="mode-btn" onclick="handleModeClick()">👤 員工模式</button>
+</nav>
+
+<main>
+
+<div id="dashboard" class="section active">
+  <div class="staff-banner" id="staff-banner">👤 員工模式：可新增記錄。刪除與成本資料由老闆管理。</div>
+  <div class="stat-grid">
+    <div class="stat-box"><div class="stat-label">本月營收</div><div class="stat-value accent" id="d-revenue">$0</div><div class="stat-sub">課程＋商品</div></div>
+    <div class="stat-box" id="box-profit" style="display:none"><div class="stat-label">本月淨利</div><div class="stat-value green" id="d-profit">$0</div><div class="stat-sub">扣除成本/贈品</div></div>
+    <div class="stat-box"><div class="stat-label">學員人數</div><div class="stat-value yellow" id="d-students">0</div><div class="stat-sub">本月報名</div></div>
+    <div class="stat-box" id="box-giftcost" style="display:none"><div class="stat-label">贈品成本</div><div class="stat-value red" id="d-gifts">$0</div><div class="stat-sub">本月送出</div></div>
+  </div>
+  <div class="card">
+    <div class="card-title">快速輸入</div>
+    <div class="quick-row">
+      <button class="quick-btn" onclick="openModal('sale-modal')">＋ 銷售記錄</button>
+      <button class="quick-btn" onclick="openModal('student-modal')">＋ 學員報名</button>
+      <button class="quick-btn" onclick="openModal('gift-modal')">＋ 送出贈品</button>
+      <button class="quick-btn" onclick="openModal('restock-modal')">＋ 進貨入庫</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">最近銷售（5筆）</div>
+    <div class="table-wrap"><table><thead><tr><th>日期</th><th>品項</th><th>類型</th><th>金額</th></tr></thead><tbody id="recent-sales"><tr><td colspan="4" class="empty">尚無資料</td></tr></tbody></table></div>
+  </div>
+  <div class="card"><div class="card-title">庫存警示</div><div id="stock-alert" class="empty">庫存充足</div></div>
+</div>
+
+<div id="sales" class="section">
+  <div class="filter-row">
+    <select id="sales-month-filter" onchange="renderSales()"><option value="">全部月份</option></select>
+    <button class="btn btn-primary btn-sm" onclick="openModal('sale-modal')">＋ 新增</button>
+  </div>
+  <div class="edit-hint" id="sales-hint" style="display:none">✏️ 老闆模式：點擊欄位可直接修改，Enter 儲存，Esc 取消</div>
+  <div class="card"><div class="table-wrap">
+    <table><thead><tr><th>日期</th><th>品項</th><th>類型</th><th>數量</th><th>單價</th><th id="th-s-cost" style="display:none">成本/個</th><th id="th-s-profit" style="display:none">單筆利潤</th><th>備註</th><th id="th-s-del" style="display:none"></th></tr></thead>
+    <tbody id="sales-table"></tbody></table>
+  </div></div>
+</div>
+
+<div id="students" class="section">
+  <div class="filter-row">
+    <select id="student-month-filter" onchange="renderStudents()"><option value="">全部月份</option></select>
+    <button class="btn btn-primary btn-sm" onclick="openModal('student-modal')">＋ 新增</button>
+  </div>
+  <div class="edit-hint" id="st-hint" style="display:none">✏️ 老闆模式：點擊欄位可直接修改</div>
+  <div class="card"><div class="table-wrap">
+    <table><thead><tr><th>日期</th><th>姓名</th><th>聯絡</th><th>課程</th><th>金額</th><th>付款</th><th>備註</th><th id="th-st-del" style="display:none"></th></tr></thead>
+    <tbody id="students-table"></tbody></table>
+  </div></div>
+</div>
+
+<div id="inventory" class="section">
+  <div class="filter-row">
+    <button class="btn btn-primary btn-sm" onclick="openModal('product-modal')">＋ 新增商品</button>
+    <button class="btn btn-sm" style="background:var(--surface2);border:1px solid var(--border);" onclick="openModal('restock-modal')">＋ 進貨</button>
+  </div>
+  <div class="edit-hint" id="inv-hint" style="display:none">✏️ 老闆模式：點擊數值欄位可直接修改</div>
+  <div class="card"><div class="table-wrap">
+    <table><thead><tr><th>商品名稱</th><th>庫存量</th><th>警示量</th><th id="th-i-cost" style="display:none">成本/個</th><th id="th-i-price" style="display:none">售價</th><th>狀態</th><th id="th-i-del" style="display:none"></th></tr></thead>
+    <tbody id="inventory-table"></tbody></table>
+  </div></div>
+</div>
+
+<div id="gifts" class="section">
+  <div class="filter-row">
+    <select id="gift-month-filter" onchange="renderGifts()"><option value="">全部月份</option></select>
+    <button class="btn btn-primary btn-sm" onclick="openModal('gift-modal')">＋ 送出贈品</button>
+  </div>
+  <div class="edit-hint" id="gift-hint" style="display:none">✏️ 老闆模式：點擊欄位可直接修改</div>
+  <div class="card"><div class="table-wrap">
+    <table><thead><tr><th>日期</th><th>贈品名稱</th><th>數量</th><th id="th-g-cost" style="display:none">成本/個</th><th id="th-g-total" style="display:none">合計成本</th><th>收件人</th><th id="th-g-del" style="display:none"></th></tr></thead>
+    <tbody id="gifts-table"></tbody></table>
+  </div></div>
+</div>
+
+<div id="report" class="section">
+  <div class="filter-row">
+    <select id="report-month-filter" onchange="renderReport()"><option value="">全部月份</option></select>
+    <button class="btn btn-print" onclick="openPrintPreview()">🖨️ 預覽並列印</button>
+  </div>
+  <div class="stat-grid">
+    <div class="stat-box"><div class="stat-label">總營收</div><div class="stat-value accent" id="r-revenue">$0</div></div>
+    <div class="stat-box"><div class="stat-label">商品成本</div><div class="stat-value red" id="r-cost">$0</div></div>
+    <div class="stat-box"><div class="stat-label">贈品成本</div><div class="stat-value red" id="r-gift-cost">$0</div></div>
+    <div class="stat-box"><div class="stat-label">淨利</div><div class="stat-value green" id="r-profit">$0</div></div>
+  </div>
+  <div class="card"><div class="card-title">毛利率</div>
+    <div class="profit-bar-wrap">
+      <div class="profit-bar-label"><span>0%</span><span id="r-margin">0%</span><span>100%</span></div>
+      <div class="profit-bar-bg"><div class="profit-bar-fill" id="r-bar" style="width:0%"></div></div>
+    </div>
+  </div>
+  <div class="card"><div class="card-title">銷售分類</div><table><thead><tr><th>類型</th><th>筆數</th><th>營收</th></tr></thead><tbody id="r-breakdown"></tbody></table></div>
+  <div class="card"><div class="card-title">學員統計</div><table><thead><tr><th>課程</th><th>人數</th><th>總收款</th></tr></thead><tbody id="r-students"></tbody></table></div>
+  <div class="card"><div class="card-title">贈品統計</div><table><thead><tr><th>贈品</th><th>總數量</th><th>總成本</th></tr></thead><tbody id="r-gifts-summary"></tbody></table></div>
+</div>
+
+</main>
+
+<!-- PASSWORD MODAL -->
+<div class="modal-overlay" id="pw-modal">
+  <div class="modal pw-modal">
+    <div class="modal-title">🔐 老闆模式</div>
+    <div style="margin-bottom:14px;">
+      <label>輸入密碼</label>
+      <input type="password" id="pw-input" placeholder="••••••" onkeydown="if(event.key==='Enter')checkPassword()">
+      <div style="color:var(--red);font-size:12px;margin-top:6px;min-height:18px;" id="pw-error"></div>
+    </div>
+    <button class="btn btn-primary" style="width:100%;margin-bottom:20px;" onclick="checkPassword()">解鎖</button>
+    <div style="padding-top:16px;border-top:1px solid var(--border);">
+      <div style="font-size:11px;color:var(--muted);margin-bottom:8px;">⚙️ 設定／變更密碼</div>
+      <div class="form-row" style="margin-bottom:8px;">
+        <div><input type="password" id="pw-old" placeholder="原密碼（首次留空）"></div>
+        <div><input type="password" id="pw-new" placeholder="新密碼"></div>
+      </div>
+      <button class="btn btn-sm" style="background:var(--surface2);border:1px solid var(--border);width:100%" onclick="changePassword()">變更密碼</button>
+      <div id="pw-change-msg" style="font-size:12px;margin-top:6px;min-height:18px;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- PRINT MODAL -->
+<div class="modal-overlay" id="print-modal-overlay">
+  <div class="print-modal">
+    <div class="print-modal-header">
+      <div class="print-modal-title">🖨️ 報表預覽</div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-success" onclick="doPrint()">✅ 確認列印</button>
+        <button class="btn btn-sm" style="background:var(--surface2);border:1px solid var(--border);" onclick="closeModal('print-modal-overlay')">關閉</button>
+      </div>
+    </div>
+    <label style="font-size:12px;color:var(--muted);">頁尾備注（選填）</label>
+    <textarea id="print-editor-note" rows="2" placeholder="例如：製表人、說明..."></textarea>
+    <div id="print-area"></div>
+  </div>
+</div>
+
+<!-- ADD MODALS -->
+<div class="modal-overlay" id="sale-modal">
+  <div class="modal">
+    <div class="modal-title">新增銷售記錄 <button class="modal-close" onclick="closeModal('sale-modal')">×</button></div>
+    <div class="form-row">
+      <div><label>日期</label><input type="date" id="s-date"></div>
+      <div><label>類型</label>
+        <div class="chip-row" style="margin-top:6px;">
+          <button class="chip selected" onclick="selectChip(this,'s-type','商品')">商品</button>
+          <button class="chip" onclick="selectChip(this,'s-type','課程')">課程</button>
+        </div>
+        <input type="hidden" id="s-type" value="商品">
+      </div>
+    </div>
+    <div class="form-row full"><div><label>品項名稱</label><input type="text" id="s-item" placeholder="品名或課程名稱" list="dl-p"><datalist id="dl-p"></datalist></div></div>
+    <div class="form-row three">
+      <div><label>數量</label><input type="number" id="s-qty" value="1" min="1"></div>
+      <div><label>單價（元）</label><input type="number" id="s-price" placeholder="0"></div>
+      <div id="s-cost-wrap"><label>成本/個</label><input type="number" id="s-cost" placeholder="0"></div>
+    </div>
+    <div class="form-row full"><div><label>備註</label><input type="text" id="s-note" placeholder="選填"></div></div>
+    <button class="btn btn-primary" onclick="addSale()">新增</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="student-modal">
+  <div class="modal">
+    <div class="modal-title">學員報名 <button class="modal-close" onclick="closeModal('student-modal')">×</button></div>
+    <div class="form-row">
+      <div><label>日期</label><input type="date" id="st-date"></div>
+      <div><label>付款方式</label><select id="st-pay"><option>現金</option><option>轉帳</option><option>信用卡</option><option>分期</option><option>其他</option></select></div>
+    </div>
+    <div class="form-row">
+      <div><label>學員姓名</label><input type="text" id="st-name" placeholder="姓名"></div>
+      <div><label>聯絡方式</label><input type="text" id="st-contact" placeholder="電話/LINE"></div>
+    </div>
+    <div class="form-row full"><div><label>報名課程</label><input type="text" id="st-course" placeholder="課程名稱"></div></div>
+    <div class="form-row">
+      <div><label>金額（元）</label><input type="number" id="st-amount" placeholder="0"></div>
+      <div><label>備註</label><input type="text" id="st-note" placeholder="選填"></div>
+    </div>
+    <button class="btn btn-primary" onclick="addStudent()">新增</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="gift-modal">
+  <div class="modal">
+    <div class="modal-title">送出贈品 <button class="modal-close" onclick="closeModal('gift-modal')">×</button></div>
+    <div class="form-row">
+      <div><label>日期</label><input type="date" id="g-date"></div>
+      <div><label>收件人</label><input type="text" id="g-recipient" placeholder="姓名/用途"></div>
+    </div>
+    <div class="form-row full"><div><label>贈品名稱</label><input type="text" id="g-name" placeholder="贈品名稱" list="dl-p2"><datalist id="dl-p2"></datalist></div></div>
+    <div class="form-row">
+      <div><label>數量</label><input type="number" id="g-qty" value="1" min="1"></div>
+      <div id="g-cost-wrap"><label>成本/個</label><input type="number" id="g-cost" placeholder="0"></div>
+    </div>
+    <button class="btn btn-primary" onclick="addGift()">新增</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="product-modal">
+  <div class="modal">
+    <div class="modal-title">新增商品 <button class="modal-close" onclick="closeModal('product-modal')">×</button></div>
+    <div class="form-row full"><div><label>商品名稱</label><input type="text" id="p-name" placeholder="商品名稱"></div></div>
+    <div class="form-row three">
+      <div><label>初始庫存</label><input type="number" id="p-stock" value="0" min="0"></div>
+      <div><label>警示量</label><input type="number" id="p-alert" value="5" min="0"></div>
+      <div id="p-cost-wrap"><label>成本/個</label><input type="number" id="p-cost" placeholder="0"></div>
+    </div>
+    <div class="form-row" id="p-price-wrap"><div><label>售價</label><input type="number" id="p-price" placeholder="0"></div></div>
+    <button class="btn btn-primary" onclick="addProduct()">新增</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="restock-modal">
+  <div class="modal">
+    <div class="modal-title">進貨入庫 <button class="modal-close" onclick="closeModal('restock-modal')">×</button></div>
+    <div class="form-row"><div><label>日期</label><input type="date" id="re-date"></div></div>
+    <div class="form-row full"><div><label>商品</label><select id="re-product"></select></div></div>
+    <div class="form-row">
+      <div><label>進貨數量</label><input type="number" id="re-qty" value="1" min="1"></div>
+      <div id="re-cost-wrap"><label>進貨成本/個</label><input type="number" id="re-cost" placeholder="0"></div>
+    </div>
+    <button class="btn btn-primary" onclick="addRestock()">入庫</button>
+  </div>
+</div>
+
+<script>
+const KEY='bm_v5',PW_KEY='bm_pw',DEF_PW='1234';
+let state={sales:[],students:[],gifts:[],products:[],restocks:[]};
+let isBoss=false;
+function load(){try{const d=localStorage.getItem(KEY);if(d)state=JSON.parse(d);}catch(e){}}
+function save(){localStorage.setItem(KEY,JSON.stringify(state));}
+function getPW(){return localStorage.getItem(PW_KEY)||DEF_PW;}
+const today=()=>new Date().toISOString().slice(0,10);
+const fmt$=v=>'$'+Number(v||0).toLocaleString();
+const fmtN=v=>Number(v||0).toLocaleString();
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+
+function handleModeClick(){
+  if(isBoss){isBoss=false;applyMode();refreshAll();}
+  else{openModal('pw-modal');setTimeout(()=>document.getElementById('pw-input').focus(),100);}
+}
+function checkPassword(){
+  const v=document.getElementById('pw-input').value;
+  if(v===getPW()){isBoss=true;closeModal('pw-modal');document.getElementById('pw-input').value='';document.getElementById('pw-error').textContent='';applyMode();refreshAll();}
+  else{document.getElementById('pw-error').textContent='密碼錯誤';document.getElementById('pw-input').value='';document.getElementById('pw-input').focus();}
+}
+function changePassword(){
+  const o=document.getElementById('pw-old').value,n=document.getElementById('pw-new').value.trim();
+  const m=document.getElementById('pw-change-msg');
+  if(o!==getPW()&&o!==''){m.style.color='var(--red)';m.textContent='原密碼不正確';return;}
+  if(!n){m.style.color='var(--red)';m.textContent='新密碼不能為空';return;}
+  localStorage.setItem(PW_KEY,n);m.style.color='var(--green)';m.textContent='✓ 已變更';
+  document.getElementById('pw-old').value='';document.getElementById('pw-new').value='';
+  setTimeout(()=>{m.textContent='';},2500);
+}
+
+const BOSS_IDS=['report-nav-btn','box-profit','box-giftcost','th-s-cost','th-s-profit','th-s-del','th-st-del','th-i-cost','th-i-price','th-i-del','th-g-cost','th-g-total','th-g-del','sales-hint','st-hint','inv-hint','gift-hint'];
+const BOSS_MODAL=['s-cost-wrap','g-cost-wrap','p-cost-wrap','p-price-wrap','re-cost-wrap'];
+
+function applyMode(){
+  const btn=document.getElementById('mode-btn');
+  const banner=document.getElementById('staff-banner');
+  if(isBoss){
+    btn.textContent='🔓 老闆模式（點此登出）';btn.className='mode-badge boss';
+    banner.style.display='none';
+    BOSS_IDS.forEach(id=>{const el=document.getElementById(id);if(el)el.style.removeProperty('display');});
+    BOSS_MODAL.forEach(id=>{const el=document.getElementById(id);if(el)el.style.removeProperty('display');});
+  }else{
+    btn.textContent='👤 員工模式';btn.className='mode-badge staff';
+    banner.style.display='';
+    BOSS_IDS.forEach(id=>{const el=document.getElementById(id);if(el)el.style.display='none';});
+    BOSS_MODAL.forEach(id=>{const el=document.getElementById(id);if(el)el.style.display='none';});
+  }
+}
+
+function showSection(id,btn){
+  if(id==='report'&&!isBoss)return;
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if(btn)btn.classList.add('active');
+  refreshAll();
+}
+
+function openModal(id){
+  const dm={'sale-modal':'s-date','student-modal':'st-date','gift-modal':'g-date','restock-modal':'re-date'};
+  if(dm[id]){const el=document.getElementById(dm[id]);if(el&&!el.value)el.value=today();}
+  if(id==='restock-modal')populateRestockSel();
+  updateDL();document.getElementById(id).classList.add('open');
+}
+function closeModal(id){document.getElementById(id).classList.remove('open');if(id==='pw-modal'){document.getElementById('pw-input').value='';document.getElementById('pw-error').textContent='';}}
+document.querySelectorAll('.modal-overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('open');}));
+function selectChip(el,hid,val){el.closest('.chip-row').querySelectorAll('.chip').forEach(c=>c.classList.remove('selected'));el.classList.add('selected');document.getElementById(hid).value=val;}
+function updateDL(){['dl-p','dl-p2'].forEach(id=>{const dl=document.getElementById(id);if(!dl)return;dl.innerHTML='';state.products.forEach(p=>{const o=document.createElement('option');o.value=p.name;dl.appendChild(o);});});}
+function populateRestockSel(){const sel=document.getElementById('re-product');sel.innerHTML='';if(!state.products.length){sel.innerHTML='<option>請先新增商品</option>';return;}state.products.forEach(p=>{const o=document.createElement('option');o.value=p.id;o.textContent=p.name+'（庫存：'+p.stock+'）';sel.appendChild(o);});}
+
+function makeEditable(el,onCommit,type='text',opts=null){
+  if(!isBoss)return;
+  el.classList.add('editable-cell');
+  el.addEventListener('click',function(){
+    if(!isBoss||el.querySelector('input,select'))return;
+    const orig=el.textContent.trim();let inp;
+    if(type==='select'&&opts){inp=document.createElement('select');inp.className='inline-input';opts.forEach(op=>{const o=document.createElement('option');o.value=op;o.textContent=op;if(op===orig)o.selected=true;inp.appendChild(o);});}
+    else{inp=document.createElement('input');inp.className='inline-input';inp.type=type;inp.value=type==='number'?orig.replace(/[$,]/g,''):orig;if(type==='number')inp.style.width='80px';}
+    el.textContent='';el.appendChild(inp);inp.focus();if(inp.select)inp.select();
+    let done=false;
+    function commit(){if(done)return;done=true;onCommit(inp.value.trim(),el);save();refreshAll();}
+    function cancel(){if(done)return;done=true;el.textContent=orig;}
+    inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();commit();}if(e.key==='Escape'){e.preventDefault();cancel();}});
+    inp.addEventListener('blur',()=>setTimeout(()=>{if(!done)commit();},120));
+  });
+}
+
+function addSale(){
+  const item=document.getElementById('s-item').value.trim(),price=parseFloat(document.getElementById('s-price').value)||0,qty=parseInt(document.getElementById('s-qty').value)||1;
+  if(!item||!price)return alert('請填寫品項與單價');
+  const cost=isBoss?(parseFloat(document.getElementById('s-cost').value)||0):0,type=document.getElementById('s-type').value;
+  if(type==='商品'){const p=state.products.find(x=>x.name===item);if(p)p.stock=Math.max(0,p.stock-qty);}
+  state.sales.push({id:uid(),date:document.getElementById('s-date').value||today(),type,item,qty,price,cost,note:document.getElementById('s-note').value});
+  save();refreshAll();closeModal('sale-modal');
+  ['s-item','s-price','s-cost','s-note'].forEach(i=>document.getElementById(i).value='');document.getElementById('s-qty').value=1;
+}
+function addStudent(){
+  const name=document.getElementById('st-name').value.trim(),course=document.getElementById('st-course').value.trim(),amount=parseFloat(document.getElementById('st-amount').value)||0;
+  if(!name||!course)return alert('請填寫姓名與課程');
+  const dt=document.getElementById('st-date').value||today();
+  state.students.push({id:uid(),date:dt,name,contact:document.getElementById('st-contact').value,course,amount,pay:document.getElementById('st-pay').value,note:document.getElementById('st-note').value});
+  state.sales.push({id:uid(),date:dt,type:'課程',item:course,qty:1,price:amount,cost:0,note:name});
+  save();refreshAll();closeModal('student-modal');
+  ['st-name','st-contact','st-course','st-amount','st-note'].forEach(i=>document.getElementById(i).value='');
+}
+function addGift(){
+  const name=document.getElementById('g-name').value.trim(),qty=parseInt(document.getElementById('g-qty').value)||1,cost=isBoss?(parseFloat(document.getElementById('g-cost').value)||0):0;
+  if(!name)return alert('請填寫贈品名稱');
+  const p=state.products.find(x=>x.name===name);if(p)p.stock=Math.max(0,p.stock-qty);
+  state.gifts.push({id:uid(),date:document.getElementById('g-date').value||today(),name,qty,cost,recipient:document.getElementById('g-recipient').value});
+  save();refreshAll();closeModal('gift-modal');
+  ['g-name','g-recipient','g-cost'].forEach(i=>document.getElementById(i).value='');document.getElementById('g-qty').value=1;
+}
+function addProduct(){
+  const name=document.getElementById('p-name').value.trim();
+  if(!name)return alert('請填寫商品名稱');if(state.products.find(p=>p.name===name))return alert('商品名稱重複');
+  state.products.push({id:uid(),name,stock:parseInt(document.getElementById('p-stock').value)||0,alertQty:parseInt(document.getElementById('p-alert').value)||5,cost:isBoss?(parseFloat(document.getElementById('p-cost').value)||0):0,price:isBoss?(parseFloat(document.getElementById('p-price').value)||0):0});
+  save();refreshAll();closeModal('product-modal');['p-name','p-stock','p-alert','p-cost','p-price'].forEach(i=>document.getElementById(i).value='');
+}
+function addRestock(){
+  const pid=document.getElementById('re-product').value,qty=parseInt(document.getElementById('re-qty').value)||0;
+  if(!pid||!qty)return alert('請選擇商品並填數量');
+  const prod=state.products.find(p=>p.id===pid);
+  if(prod){prod.stock+=qty;const cost=isBoss?(parseFloat(document.getElementById('re-cost').value)||prod.cost):prod.cost;if(isBoss)prod.cost=cost;state.restocks.push({id:uid(),date:document.getElementById('re-date').value||today(),productId:pid,productName:prod.name,qty,cost});}
+  save();refreshAll();closeModal('restock-modal');
+}
+
+// DELETE — boss only, no confirm needed for staff since buttons hidden
+function delSale(id){if(!isBoss)return;if(!confirm('確定刪除？'))return;state.sales=state.sales.filter(x=>x.id!==id);save();refreshAll();}
+function delStudent(id){if(!isBoss)return;if(!confirm('確定刪除？'))return;state.students=state.students.filter(x=>x.id!==id);save();refreshAll();}
+function delGift(id){if(!isBoss)return;if(!confirm('確定刪除？'))return;state.gifts=state.gifts.filter(x=>x.id!==id);save();refreshAll();}
+function delProduct(id){if(!isBoss)return;if(!confirm('確定刪除？'))return;state.products=state.products.filter(p=>p.id!==id);save();refreshAll();}
+
+function monthsFromAll(){const set=new Set();[...state.sales,...state.students,...state.gifts].forEach(r=>{if(r.date)set.add(r.date.slice(0,7));});return[...set].sort().reverse();}
+function populateMonthFilter(id){const sel=document.getElementById(id);const cur=sel.value;sel.innerHTML='<option value="">全部月份</option>';monthsFromAll().forEach(m=>{const o=document.createElement('option');o.value=m;o.textContent=m;if(m===cur)o.selected=true;sel.appendChild(o);});}
+function filterByMonth(arr,selId){const m=document.getElementById(selId)?.value;if(!m)return arr;return arr.filter(r=>r.date&&r.date.startsWith(m));}
+function thisMonth(){return today().slice(0,7);}
+
+function renderSales(){
+  populateMonthFilter('sales-month-filter');
+  const rows=filterByMonth(state.sales,'sales-month-filter').sort((a,b)=>b.date.localeCompare(a.date));
+  const tbody=document.getElementById('sales-table');
+  if(!rows.length){tbody.innerHTML='<tr><td colspan="9" class="empty">尚無資料</td></tr>';return;}
+  tbody.innerHTML='';
+  rows.forEach(r=>{
+    const profit=(r.price-r.cost)*r.qty;
+    const tr=document.createElement('tr');
+    tr.innerHTML=`
+      <td><span data-id="${r.id}" data-field="date">${r.date}</span></td>
+      <td><span data-id="${r.id}" data-field="item">${r.item}</span></td>
+      <td><span class="badge ${r.type==='課程'?'badge-course':'badge-product'}">${r.type}</span></td>
+      <td><span data-id="${r.id}" data-field="qty">${r.qty}</span></td>
+      <td><span data-id="${r.id}" data-field="price">${r.price}</span></td>
+      <td style="${isBoss?'':'display:none'}"><span data-id="${r.id}" data-field="cost">${r.cost}</span></td>
+      <td style="${isBoss?'color:'+(profit>=0?'var(--green)':'var(--red)'):'display:none'}">${fmt$(profit)}</td>
+      <td><span data-id="${r.id}" data-field="note">${r.note||''}</span></td>
+      <td style="${isBoss?'':'display:none'}">${isBoss?`<button class="btn btn-danger btn-xs" onclick="delSale('${r.id}')">刪</button>`:''}</td>`;
+    tbody.appendChild(tr);
+    if(isBoss){const nF=['qty','price','cost'];tr.querySelectorAll('span[data-id]').forEach(c=>{const{id,field}=c.dataset;makeEditable(c,val=>{const rec=state.sales.find(x=>x.id===id);if(rec)rec[field]=nF.includes(field)?(parseFloat(val)||0):val;},nF.includes(field)?'number':field==='date'?'date':'text');});}
+  });
+}
+
+function renderStudents(){
+  populateMonthFilter('student-month-filter');
+  const rows=filterByMonth(state.students,'student-month-filter').sort((a,b)=>b.date.localeCompare(a.date));
+  const tbody=document.getElementById('students-table');
+  if(!rows.length){tbody.innerHTML='<tr><td colspan="8" class="empty">尚無資料</td></tr>';return;}
+  tbody.innerHTML='';
+  rows.forEach(r=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`
+      <td><span data-id="${r.id}" data-field="date">${r.date}</span></td>
+      <td><span data-id="${r.id}" data-field="name">${r.name}</span></td>
+      <td><span data-id="${r.id}" data-field="contact">${r.contact||''}</span></td>
+      <td><span data-id="${r.id}" data-field="course">${r.course}</span></td>
+      <td><span data-id="${r.id}" data-field="amount">${r.amount}</span></td>
+      <td><span data-id="${r.id}" data-field="pay">${r.pay}</span></td>
+      <td><span data-id="${r.id}" data-field="note">${r.note||''}</span></td>
+      <td style="${isBoss?'':'display:none'}">${isBoss?`<button class="btn btn-danger btn-xs" onclick="delStudent('${r.id}')">刪</button>`:''}</td>`;
+    tbody.appendChild(tr);
+    if(isBoss){tr.querySelectorAll('span[data-id]').forEach(c=>{const{id,field}=c.dataset;makeEditable(c,val=>{const rec=state.students.find(x=>x.id===id);if(rec)rec[field]=field==='amount'?(parseFloat(val)||0):val;},field==='amount'?'number':field==='date'?'date':field==='pay'?'select':'text',field==='pay'?['現金','轉帳','信用卡','分期','其他']:null);});}
+  });
+}
+
+function renderInventory(){
+  const tbody=document.getElementById('inventory-table');
+  if(!state.products.length){tbody.innerHTML='<tr><td colspan="7" class="empty">尚無商品</td></tr>';return;}
+  tbody.innerHTML='';
+  state.products.forEach(p=>{
+    const low=p.stock<=p.alertQty;
+    const tr=document.createElement('tr');
+    tr.innerHTML=`
+      <td><span data-id="${p.id}" data-field="name">${p.name}</span></td>
+      <td><span data-id="${p.id}" data-field="stock" style="font-family:'Space Mono',monospace;font-weight:700">${p.stock}</span></td>
+      <td><span data-id="${p.id}" data-field="alertQty">${p.alertQty}</span></td>
+      <td style="${isBoss?'':'display:none'}"><span data-id="${p.id}" data-field="cost">${p.cost}</span></td>
+      <td style="${isBoss?'':'display:none'}"><span data-id="${p.id}" data-field="price">${p.price}</span></td>
+      <td><span class="badge ${low?'badge-low':'badge-ok'}">${low?'庫存不足':'充足'}</span></td>
+      <td style="${isBoss?'':'display:none'}">${isBoss?`<button class="btn btn-danger btn-xs" onclick="delProduct('${p.id}')">刪</button>`:''}</td>`;
+    tbody.appendChild(tr);
+    if(isBoss){const nF=['stock','alertQty','cost','price'];tr.querySelectorAll('span[data-id]').forEach(c=>{const{id,field}=c.dataset;makeEditable(c,val=>{const prod=state.products.find(x=>x.id===id);if(prod)prod[field]=nF.includes(field)?(parseFloat(val)||0):val;},nF.includes(field)?'number':'text');});}
+  });
+}
+
+function renderGifts(){
+  populateMonthFilter('gift-month-filter');
+  const rows=filterByMonth(state.gifts,'gift-month-filter').sort((a,b)=>b.date.localeCompare(a.date));
+  const tbody=document.getElementById('gifts-table');
+  if(!rows.length){tbody.innerHTML='<tr><td colspan="7" class="empty">尚無記錄</td></tr>';return;}
+  tbody.innerHTML='';
+  rows.forEach(r=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`
+      <td><span data-id="${r.id}" data-field="date">${r.date}</span></td>
+      <td><span data-id="${r.id}" data-field="name">${r.name}</span></td>
+      <td><span data-id="${r.id}" data-field="qty">${r.qty}</span></td>
+      <td style="${isBoss?'':'display:none'}"><span data-id="${r.id}" data-field="cost">${r.cost}</span></td>
+      <td style="${isBoss?'':'display:none'}">${fmt$(r.cost*r.qty)}</td>
+      <td><span data-id="${r.id}" data-field="recipient">${r.recipient||''}</span></td>
+      <td style="${isBoss?'':'display:none'}">${isBoss?`<button class="btn btn-danger btn-xs" onclick="delGift('${r.id}')">刪</button>`:''}</td>`;
+    tbody.appendChild(tr);
+    if(isBoss){const nF=['qty','cost'];tr.querySelectorAll('span[data-id]').forEach(c=>{const{id,field}=c.dataset;makeEditable(c,val=>{const rec=state.gifts.find(x=>x.id===id);if(rec)rec[field]=nF.includes(field)?(parseFloat(val)||0):val;},nF.includes(field)?'number':field==='date'?'date':'text');});}
+  });
+}
+
+function getRepData(selId){
+  const sales=filterByMonth(state.sales,selId),gifts=filterByMonth(state.gifts,selId),students=filterByMonth(state.students,selId);
+  const revenue=sales.reduce((a,r)=>a+r.price*r.qty,0),cost=sales.reduce((a,r)=>a+r.cost*r.qty,0),giftCost=gifts.reduce((a,g)=>a+g.cost*g.qty,0);
+  const profit=revenue-cost-giftCost,margin=revenue>0?Math.round(profit/revenue*100):0;
+  return{sales,gifts,students,revenue,cost,giftCost,profit,margin};
+}
+function renderReport(){
+  if(!isBoss)return;
+  populateMonthFilter('report-month-filter');
+  const{sales,gifts,students,revenue,cost,giftCost,profit,margin}=getRepData('report-month-filter');
+  document.getElementById('r-revenue').textContent=fmt$(revenue);document.getElementById('r-cost').textContent=fmt$(cost);document.getElementById('r-gift-cost').textContent=fmt$(giftCost);
+  document.getElementById('r-profit').textContent=fmt$(profit);document.getElementById('r-profit').className='stat-value '+(profit>=0?'green':'red');
+  document.getElementById('r-margin').textContent=margin+'%';document.getElementById('r-bar').style.width=Math.max(0,Math.min(100,margin))+'%';
+  const types={};sales.forEach(r=>{if(!types[r.type])types[r.type]={count:0,rev:0};types[r.type].count++;types[r.type].rev+=r.price*r.qty;});
+  document.getElementById('r-breakdown').innerHTML=Object.entries(types).map(([t,v])=>`<tr><td><span class="badge ${t==='課程'?'badge-course':'badge-product'}">${t}</span></td><td>${v.count}</td><td>${fmt$(v.rev)}</td></tr>`).join('')||'<tr><td colspan="3" class="empty">無資料</td></tr>';
+  const courses={};students.forEach(s=>{if(!courses[s.course])courses[s.course]={count:0,total:0};courses[s.course].count++;courses[s.course].total+=s.amount;});
+  document.getElementById('r-students').innerHTML=Object.entries(courses).map(([c,v])=>`<tr><td>${c}</td><td>${v.count} 人</td><td>${fmt$(v.total)}</td></tr>`).join('')||'<tr><td colspan="3" class="empty">無資料</td></tr>';
+  const gMap={};gifts.forEach(g=>{if(!gMap[g.name])gMap[g.name]={qty:0,total:0};gMap[g.name].qty+=g.qty;gMap[g.name].total+=g.cost*g.qty;});
+  document.getElementById('r-gifts-summary').innerHTML=Object.entries(gMap).map(([n,v])=>`<tr><td>${n}</td><td>${v.qty}</td><td>${fmt$(v.total)}</td></tr>`).join('')||'<tr><td colspan="3" class="empty">無資料</td></tr>';
+}
+
+function openPrintPreview(){
+  if(!isBoss)return;
+  const{sales,gifts,students,revenue,cost,giftCost,profit,margin}=getRepData('report-month-filter');
+  const ml=document.getElementById('report-month-filter').value||'全部期間';
+  const types={};sales.forEach(r=>{if(!types[r.type])types[r.type]={count:0,rev:0};types[r.type].count++;types[r.type].rev+=r.price*r.qty;});
+  const courses={};students.forEach(s=>{if(!courses[s.course])courses[s.course]={count:0,total:0};courses[s.course].count++;courses[s.course].total+=s.amount;});
+  const gMap={};gifts.forEach(g=>{if(!gMap[g.name])gMap[g.name]={qty:0,total:0};gMap[g.name].qty+=g.qty;gMap[g.name].total+=g.cost*g.qty;});
+  const recent=[...sales].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,30);
+  document.getElementById('print-area').innerHTML=`
+    <h1>業務損益報表</h1><div class="print-meta">期間：${ml}　／　製表時間：${new Date().toLocaleString('zh-TW')}</div>
+    <div class="print-section"><div class="print-section-title">損益摘要</div>
+      <div class="kpi-row">
+        <div class="kpi-box"><div class="kpi-label">總營收</div><div class="kpi-val blue">$${fmtN(revenue)}</div></div>
+        <div class="kpi-box"><div class="kpi-label">商品成本</div><div class="kpi-val neg">$${fmtN(cost)}</div></div>
+        <div class="kpi-box"><div class="kpi-label">贈品成本</div><div class="kpi-val neg">$${fmtN(giftCost)}</div></div>
+        <div class="kpi-box"><div class="kpi-label">淨利</div><div class="kpi-val ${profit>=0?'pos':'neg'}">${profit>=0?'':'-'}$${fmtN(Math.abs(profit))}</div></div>
+      </div>
+      <div style="font-size:11px;color:#666;margin-bottom:4px">毛利率 ${margin}%</div>
+      <div class="bar-wrap"><div class="bar-fill" style="width:${Math.max(0,Math.min(100,margin))}%"></div></div>
+    </div>
+    <div class="print-section"><div class="print-section-title">銷售分類</div>
+      <table><thead><tr><th>類型</th><th>筆數</th><th>營收</th></tr></thead>
+      <tbody>${Object.entries(types).map(([t,v])=>`<tr><td>${t}</td><td>${v.count}</td><td>$${fmtN(v.rev)}</td></tr>`).join('')||'<tr><td colspan="3" style="text-align:center;color:#999">無資料</td></tr>'}</tbody></table>
+    </div>
+    <div class="print-section"><div class="print-section-title">學員統計（共 ${students.length} 人）</div>
+      <table><thead><tr><th>課程名稱</th><th>人數</th><th>總收款</th></tr></thead>
+      <tbody>${Object.entries(courses).map(([c,v])=>`<tr><td>${c}</td><td>${v.count} 人</td><td>$${fmtN(v.total)}</td></tr>`).join('')||'<tr><td colspan="3" style="text-align:center;color:#999">無資料</td></tr>'}</tbody></table>
+    </div>
+    <div class="print-section"><div class="print-section-title">贈品統計</div>
+      <table><thead><tr><th>贈品名稱</th><th>送出數量</th><th>合計成本</th></tr></thead>
+      <tbody>${Object.entries(gMap).map(([g,v])=>`<tr><td>${g}</td><td>${v.qty}</td><td>$${fmtN(v.total)}</td></tr>`).join('')||'<tr><td colspan="3" style="text-align:center;color:#999">無資料</td></tr>'}</tbody></table>
+    </div>
+    ${recent.length?`<div class="print-section"><div class="print-section-title">銷售明細（最近 ${recent.length} 筆）</div>
+      <table><thead><tr><th>日期</th><th>品項</th><th>類型</th><th>數量</th><th>單價</th><th>成本</th><th>利潤</th><th>備註</th></tr></thead>
+      <tbody>${recent.map(r=>`<tr><td>${r.date}</td><td>${r.item}</td><td>${r.type}</td><td>${r.qty}</td><td>$${fmtN(r.price)}</td><td>$${fmtN(r.cost)}</td><td>$${fmtN((r.price-r.cost)*r.qty)}</td><td>${r.note||''}</td></tr>`).join('')}</tbody></table>
+    </div>`:''}
+    <div class="print-note" id="print-note-display"></div>`;
+  document.getElementById('print-modal-overlay').classList.add('open');
+  const ta=document.getElementById('print-editor-note'),nd=document.getElementById('print-note-display');
+  nd.textContent=ta.value;ta.oninput=()=>{nd.textContent=ta.value;};
+}
+function doPrint(){
+  const content=document.getElementById('print-area').innerHTML;
+  const win=window.open('','_blank','width=920,height=720');
+  win.document.write(`<!DOCTYPE html><html lang="zh-TW"><head><meta charset="UTF-8"><title>業務報表</title>
+  <style>@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&family=Space+Mono:wght@400;700&display=swap');
+  *{box-sizing:border-box;margin:0;padding:0}body{font-family:'Noto Sans TC',sans-serif;background:#fff;color:#111;padding:28px 32px;font-size:13px;line-height:1.7}
+  h1{font-size:22px;font-weight:900;margin-bottom:4px}.print-meta{font-size:12px;color:#666;margin-bottom:22px;border-bottom:2px solid #111;padding-bottom:10px}
+  .print-section{margin-bottom:22px}.print-section-title{font-size:11px;font-weight:700;color:#555;text-transform:uppercase;letter-spacing:1px;border-bottom:1px solid #ddd;padding-bottom:5px;margin-bottom:12px}
+  .kpi-row{display:flex}.kpi-box{flex:1;padding:12px 14px;border:1px solid #e0e0e0;border-right:none;text-align:center}
+  .kpi-box:first-child{border-radius:6px 0 0 6px}.kpi-box:last-child{border-right:1px solid #e0e0e0;border-radius:0 6px 6px 0}
+  .kpi-label{font-size:11px;color:#666;margin-bottom:4px}.kpi-val{font-size:17px;font-weight:900;font-family:'Space Mono',monospace}
+  .kpi-val.pos{color:#16a34a}.kpi-val.neg{color:#dc2626}.kpi-val.blue{color:#4f46e5}
+  table{width:100%;border-collapse:collapse;font-size:12px}th{background:#f3f4f6;text-align:left;padding:7px 10px;font-size:11px;font-weight:700;color:#444}
+  td{padding:7px 10px;border-bottom:1px solid #eee}tr:last-child td{border-bottom:none}
+  .bar-wrap{background:#f0f0f0;border-radius:4px;height:10px;overflow:hidden;margin-top:6px}.bar-fill{height:100%;background:linear-gradient(90deg,#4f46e5,#06b6d4);border-radius:4px}
+  .print-note{font-size:11px;color:#888;margin-top:22px;border-top:1px solid #eee;padding-top:10px}@media print{@page{margin:1.5cm}}</style></head><body>${content}</body></html>`);
+  win.document.close();win.onload=()=>{win.focus();win.print();};
+}
+
+function renderDashboard(){
+  const tm=thisMonth();
+  const mS=state.sales.filter(r=>r.date&&r.date.startsWith(tm)),mG=state.gifts.filter(r=>r.date&&r.date.startsWith(tm)),mSt=state.students.filter(r=>r.date&&r.date.startsWith(tm));
+  const revenue=mS.reduce((a,r)=>a+r.price*r.qty,0),cost=mS.reduce((a,r)=>a+r.cost*r.qty,0),giftCost=mG.reduce((a,g)=>a+g.cost*g.qty,0),profit=revenue-cost-giftCost;
+  document.getElementById('d-revenue').textContent=fmt$(revenue);document.getElementById('d-profit').textContent=fmt$(profit);document.getElementById('d-profit').className='stat-value '+(profit>=0?'green':'red');
+  document.getElementById('d-students').textContent=mSt.length;document.getElementById('d-gifts').textContent=fmt$(giftCost);
+  const recent=[...state.sales].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5);
+  document.getElementById('recent-sales').innerHTML=recent.length?recent.map(r=>`<tr><td>${r.date}</td><td>${r.item}</td><td><span class="badge ${r.type==='課程'?'badge-course':'badge-product'}">${r.type}</span></td><td>${fmt$(r.price*r.qty)}</td></tr>`).join(''):'<tr><td colspan="4" class="empty">尚無資料</td></tr>';
+  const low=state.products.filter(p=>p.stock<=p.alertQty);
+  document.getElementById('stock-alert').innerHTML=!low.length?'<span style="color:var(--green)">✓ 庫存充足</span>':low.map(p=>`<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border)"><span>${p.name}</span><span class="badge badge-low">庫存 ${p.stock}（警示 ${p.alertQty}）</span></div>`).join('');
+  document.getElementById('box-profit').style.display=isBoss?'':'none';document.getElementById('box-giftcost').style.display=isBoss?'':'none';
+}
+
+function refreshAll(){renderDashboard();renderSales();renderStudents();renderInventory();renderGifts();renderReport();applyMode();}
+load();applyMode();refreshAll();
+</script>
+</body>
+</html>
